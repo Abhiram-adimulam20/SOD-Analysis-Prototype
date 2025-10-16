@@ -1,0 +1,8 @@
+/src
+./env
+
+.DS_Store
+/node_modules
+
+tsconfig.json
+tsup.config.ts

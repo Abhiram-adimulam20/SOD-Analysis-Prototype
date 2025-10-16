@@ -1,0 +1,41 @@
+{
+  "name": "sod-analysis-project",
+  "version": "0.0.1",
+  "main": "./dist/index.js",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "build": "tsup"
+  },
+  "keywords": [
+    "test",
+    "sod",
+    "analysis"
+  ],
+  "author": "abhiram_aadi",
+  "license": "MIT",
+  "description": "SOD Analysis Tool",
+  "devDependencies": {
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.3",
+    "@types/multer": "^1.4.7",
+    "@types/node": "^24.7.2",
+    "@types/node-fetch": "^2.6.13",
+    "@types/pg": "^8.15.5",
+    "ts-node": "^10.9.2",
+    "tsup": "^8.5.0",
+    "typescript": "^5.9.3"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^17.2.3",
+    "express": "^5.1.0",
+    "file": "^0.2.2",
+    "from": "^0.1.7",
+    "multer": "^1.4.5-lts.1",
+    "node-fetch": "^3.3.2",
+    "pg": "^8.16.3",
+    "xlsx": "^0.18.5"
+  }
+}

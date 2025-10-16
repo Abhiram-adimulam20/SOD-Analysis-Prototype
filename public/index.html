@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SAP User Analysis Dashboard</title>
+  <style>
+
+    body {
+      font-family: "72", "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #f4f6f9;
+      margin: 0;
+      padding: 0;
+      color: #0a0a0a;
+    }
+
+    header {
+      background-color: #0a6ed1;
+      color: #fff;
+      text-align: center;
+      padding: 15px 0;
+      font-size: 24px;
+      font-weight: bold;
+      letter-spacing: 0.5px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .refresh-btn {
+      background-color: #0854a0;
+      color: #fff;
+      border: none;
+      border-radius: 4px;
+      padding: 7px 14px;
+      cursor: pointer;
+      font-size: 14px;
+      margin-left: 10px;
+      transition: background 0.3s;
+    }
+
+    .refresh-btn:hover {
+      background-color: #0b78d0;
+    }
+
+    /* ---------- DASHBOARD GRID ---------- */
+    .dashboard {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 24px;
+      padding: 30px 40px;
+      background-color: #f4f6f9;
+    }
+
+    /* ---------- TILE STYLING ---------- */
+    .tile {
+      background-color: #fff;
+      border-radius: 8px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+      border-left: 6px solid #0a6ed1;
+      padding: 18px 22px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      height: 120px;
+      position: relative;
+    }
+
+    .tile:hover {
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+      transform: translateY(-2px);
+    }
+
+    .tile h3 {
+      margin: 0 0 8px;
+      font-size: 18px;
+      font-weight: 600;
+      color: #0a6ed1;
+    }
+
+    .tile p {
+      margin: 0;
+      font-size: 15px;
+      color: #333;
+      display: none; /* hidden by default until clicked */
+    }
+
+    /* Color variations for side borders */
+    .tile.red    { border-left-color: #e43c30; }
+    .tile.green  { border-left-color: #2e7d32; }
+    .tile.yellow { border-left-color: #f2c037; }
+    .tile.blue   { border-left-color: #0a6ed1; }
+
+    footer {
+      background-color: #0a6ed1;
+      color: white;
+      text-align: center;
+      padding: 14px 0;
+      font-size: 14px;
+      margin-top: 40px;
+      box-shadow: 0 -2px 6px rgba(0, 0, 0, 0.15);
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    SAP User Analysis Dashboard
+  <button class="refresh-btn" onclick="refreshAndClear()">🔄 Refresh</button>
+    <!-- Upload UI -->
+    <input id="fileInput" type="file" accept=".xlsx,.xls" style="margin-left:12px;" />
+    <button id="uploadBtn" class="refresh-btn" style="background:#00a86b;">⬆️ Upload</button>
+    <button id="downloadBtn" class="refresh-btn" style="background:#444;margin-left:8px;" onclick="downloadReport()">⬇️ Download</button>
+  </header>
+
+  <div class="dashboard" id="dashboard"></div>
+
+  <footer>© 2025 SAP User Dashboard | Built by Abhiram</footer>
+
+  <script>
+    // load jsPDF via CDN for client-side PDF generation
+    (function loadJsPdf(){
+      if (window.jspdf) return;
+      const s = document.createElement('script');
+      s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+      s.onload = () => console.log('jsPDF loaded');
+      s.onerror = () => console.warn('Could not load jsPDF CDN');
+      document.head.appendChild(s);
+    })();
+    const API_URL = "http://localhost:5000/api/dashboard"; // backend endpoint
+
+    async function loadTileData() {
+      const dashboard = document.getElementById("dashboard");
+      dashboard.innerHTML = "";
+
+      // Placeholder tiles while loading
+      for (let i = 0; i < 12; i++) {
+        const div = document.createElement("div");
+        div.className = "tile blue";
+        div.innerHTML = `<h3>Loading...</h3><p>⏳</p>`;
+        dashboard.appendChild(div);
+      }
+
+      try {
+        const res = await fetch(API_URL, {
+          method: "GET",
+          headers: { "Content-Type": "application/json" }
+        });
+        const data = await res.json();
+
+        if (!Array.isArray(data) || data.length === 0) {
+          dashboard.innerHTML = `<p style="text-align:center;color:#555;">Please upload an Excel file to view the dashboard.</p>`;
+          return;
+        }
+
+        dashboard.innerHTML = "";
+
+        const colors = ["red", "green", "blue", "yellow"];
+        data.forEach((item, index) => {
+          const tile = document.createElement("div");
+          const color = colors[index % colors.length];
+          tile.className = `tile ${color}`;
+          tile.innerHTML = `
+            <h3>${item.message}</h3>
+            <p>${item.count ?? 0}</p>
+          `;
+
+          // Click-to-toggle content visibility
+          tile.addEventListener("click", () => {
+            const desc = tile.querySelector("p");
+            desc.style.display =
+              desc.style.display === "none" || !desc.style.display
+                ? "block"
+                : "none";
+          });
+
+          dashboard.appendChild(tile);
+        });
+      } catch (err) {
+        console.error("❌ Error fetching dashboard data:", err);
+        dashboard.innerHTML = `<p style="color:red;text-align:center;">Error fetching data from server.</p>`;
+      }
+    }
+
+    // Load dashboard on page open
+    loadTileData();
+
+    // Refresh button clears the session (hides uploaded data) and reloads
+    async function refreshAndClear() {
+      try {
+        await fetch('http://localhost:5000/api/clear', { method: 'POST' });
+      } catch (err) {
+        console.warn('Could not clear session:', err);
+      }
+      loadTileData();
+    }
+
+    // Upload UI logic
+    const fileInput = document.getElementById('fileInput');
+    const uploadBtn = document.getElementById('uploadBtn');
+    function setUploadDisabled(disabled) {
+      if (uploadBtn) uploadBtn.disabled = disabled;
+    }
+    async function uploadFile() {
+      const input = document.getElementById('fileInput');
+      if (!input || !input.files || input.files.length === 0) {
+        alert('Please choose an Excel file to upload.');
+        return;
+      }
+      const file = input.files[0];
+      const form = new FormData();
+      form.append('file', file, file.name);
+      setUploadDisabled(true);
+      uploadBtn.textContent = 'Uploading...';
+      try {
+        // ensure we always call the backend on the server port (5000)
+        const uploadUrl = 'http://localhost:5000/api/upload';
+        const res = await fetch(uploadUrl, { method: 'POST', body: form });
+        const text = await res.text();
+        let data = null;
+        if (text) {
+          try { data = JSON.parse(text); } catch (e) { /* fallthrough */ }
+        }
+        if (!res.ok) {
+          const msg = data?.error || text || `HTTP ${res.status}`;
+          throw new Error(msg);
+        }
+        // data may be null if server returned empty body
+        const inserted = data?.inserted ?? 0;
+        const total = data?.total ?? 0;
+        alert(`Upload successful. Inserted ${inserted}/${total} rows.`);
+        // refresh dashboard
+        loadTileData();
+      } catch (err) {
+        console.error('Upload failed', err);
+        alert('Upload failed: ' + String(err));
+      } finally {
+        setUploadDisabled(false);
+        uploadBtn.textContent = '⬆️ Upload';
+      }
+    }
+    if (uploadBtn) uploadBtn.addEventListener('click', uploadFile);
+
+    async function downloadReport() {
+      try {
+        const res = await fetch('http://localhost:5000/api/dashboard');
+        const data = await res.json();
+        if (!Array.isArray(data) || data.length === 0) {
+          alert('No dashboard data available to download.');
+          return;
+        }
+        if (!window.jspdf && !window.jspdf?.jsPDF) {
+          alert('PDF library not loaded yet. Please try again in a moment.');
+          return;
+        }
+        // UMD exposes window.jspdf.jsPDF
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF();
+        doc.setFontSize(16);
+        doc.text('SAP User Analysis Report', 14, 20);
+        doc.setFontSize(12);
+        let y = 36;
+        data.forEach((item, idx) => {
+          const line = `${idx+1}. ${item.message} ${item.count ?? 0}`;
+          doc.text(line, 14, y);
+          y += 8;
+          if (y > 280) { doc.addPage(); y = 20; }
+        });
+        doc.save('sod-report.pdf');
+      } catch (err) {
+        console.error('Failed to generate PDF', err);
+        alert('Failed to generate PDF: ' + String(err));
+      }
+    }
+  </script>
+</body>
+</html>
